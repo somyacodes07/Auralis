@@ -210,6 +210,10 @@ static void AuralisStartPromotionTimer(AuralisWallpaperHost *host) {
 
 @interface AuralisMenuController : NSObject
 @property(nonatomic, strong) NSStatusItem *statusItem;
+@property(nonatomic, strong) NSMenuItem *nextRecentItem;
+@property(nonatomic, strong) NSMenuItem *pauseItem;
+@property(nonatomic, strong) NSMenuItem *muteItem;
+@property(nonatomic, strong) NSMenuItem *stopItem;
 @property(nonatomic, strong) NSMenuItem *launchAtLoginItem;
 @property(nonatomic, strong) NSMenuItem *checkForUpdatesItem;
 @property(nonatomic, strong) NSMenuItem *autoUpdateItem;
@@ -329,6 +333,7 @@ static NSImage *AuralisMarkImage(void) {
     [mark stroke];
     [image unlockFocus];
     image.template = YES;
+    image.accessibilityDescription = @"Auralis";
     return image;
 }
 
@@ -465,21 +470,31 @@ void auralis_macos_begin_menu(uint8_t launchAtLogin, uint8_t autoUpdate) {
         AuralisMenuController *controller = [[AuralisMenuController alloc] init];
         controller.statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
         controller.statusItem.button.image = AuralisMarkImage();
-        controller.statusItem.button.toolTip = @"Auralis";
+        // Use accessibilityLabel rather than toolTip: NSStatusBarButton tooltips under manual
+        // event pumping can appear at stale screen coordinates when not hovering.
+        controller.statusItem.button.accessibilityLabel = @"Auralis";
         application.mainMenu = AuralisMainMenu(controller);
 
         NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Auralis"];
+        menu.autoenablesItems = NO;
         NSMenuItem *studioItem = AuralisMenuItem(@"Open Auralis Studio…", @selector(openStudio:), controller);
         studioItem.keyEquivalent = @",";
         studioItem.keyEquivalentModifierMask = NSEventModifierFlagCommand;
         [menu addItem:studioItem];
         [menu addItem:[NSMenuItem separatorItem]];
         [menu addItem:AuralisMenuItem(@"Set Primary Wallpaper…", @selector(chooseWallpaper:), controller)];
-        [menu addItem:AuralisMenuItem(@"Next Recent Wallpaper", @selector(nextRecent:), controller)];
+        controller.nextRecentItem = AuralisMenuItem(@"Next Recent Wallpaper", @selector(nextRecent:), controller);
+        [menu addItem:controller.nextRecentItem];
         [menu addItem:[NSMenuItem separatorItem]];
-        [menu addItem:AuralisMenuItem(@"Pause / Resume", @selector(togglePause:), controller)];
-        [menu addItem:AuralisMenuItem(@"Mute / Unmute", @selector(toggleMute:), controller)];
-        [menu addItem:AuralisMenuItem(@"Stop Wallpaper", @selector(stopWallpaper:), controller)];
+        controller.pauseItem = AuralisMenuItem(@"Pause Wallpaper", @selector(togglePause:), controller);
+        controller.pauseItem.enabled = NO;
+        [menu addItem:controller.pauseItem];
+        controller.muteItem = AuralisMenuItem(@"Mute Audio", @selector(toggleMute:), controller);
+        controller.muteItem.enabled = NO;
+        [menu addItem:controller.muteItem];
+        controller.stopItem = AuralisMenuItem(@"Stop Wallpaper", @selector(stopWallpaper:), controller);
+        controller.stopItem.enabled = NO;
+        [menu addItem:controller.stopItem];
         [menu addItem:[NSMenuItem separatorItem]];
         controller.launchAtLoginItem = AuralisMenuItem(@"Launch at Login", @selector(toggleLaunchAtLogin:), controller);
         controller.launchAtLoginItem.state = launchAtLogin ? NSControlStateValueOn : NSControlStateValueOff;
@@ -545,6 +560,21 @@ void auralis_macos_set_update_menu_state(uint8_t checking, uint8_t autoUpdate) {
     }
 }
 
+void auralis_macos_set_playback_menu_state(uint8_t hasActive, uint8_t paused, uint8_t muted, uint8_t hasRecent) {
+    @autoreleasepool {
+        if (gAuralisMenu == nil) {
+            return;
+        }
+        BOOL active = hasActive != 0;
+        gAuralisMenu.nextRecentItem.enabled = hasRecent != 0;
+        gAuralisMenu.pauseItem.enabled = active;
+        gAuralisMenu.pauseItem.title = (active && paused != 0) ? @"Resume Wallpaper" : @"Pause Wallpaper";
+        gAuralisMenu.muteItem.enabled = active;
+        gAuralisMenu.muteItem.title = (active && muted != 0) ? @"Unmute Audio" : @"Mute Audio";
+        gAuralisMenu.stopItem.enabled = active;
+    }
+}
+
 void auralis_macos_end_menu(void) {
     @autoreleasepool {
         AuralisStudioClose();
@@ -568,7 +598,7 @@ void auralis_macos_pump_events(void) {
         NSApplication *application = [NSApplication sharedApplication];
         for (NSUInteger index = 0; index < 64; index++) {
             NSEvent *event = [application nextEventMatchingMask:NSEventMaskAny
-                                                      untilDate:[NSDate dateWithTimeIntervalSinceNow:0.0]
+                                                      untilDate:[NSDate distantPast]
                                                          inMode:NSDefaultRunLoopMode
                                                         dequeue:YES];
             if (event == nil) {
@@ -698,6 +728,7 @@ int32_t auralis_macos_host_resize(void *handle) {
         }
         [host.window setFrame:screen.frame display:YES];
         host.playerLayer.frame = host.window.contentView.bounds;
+        host.pendingLayer.frame = host.window.contentView.bounds;
         return 1;
     }
 }
@@ -810,7 +841,7 @@ int32_t auralis_macos_host_set_rate(void *handle, uint16_t speedPercent) {
     }
     host.playbackRate = (float)speedPercent / 100.0f;
     player.defaultRate = host.playbackRate;
-    if (player.rate > 0.0f) {
+    if (host.wantsPlayback && player.rate > 0.0f) {
         [player playImmediatelyAtRate:host.playbackRate];
     }
     return 1;
@@ -818,11 +849,13 @@ int32_t auralis_macos_host_set_rate(void *handle, uint16_t speedPercent) {
 
 int32_t auralis_macos_host_set_aspect(void *handle, uint8_t fitAspect) {
     AuralisWallpaperHost *host = AuralisHost(handle);
-    AVPlayerLayer *layer = host.pendingLayer ?: host.playerLayer;
-    if (layer == nil) {
+    if (host.pendingLayer == nil && host.playerLayer == nil) {
         return 0;
     }
-    layer.videoGravity = fitAspect ? AVLayerVideoGravityResizeAspect : AVLayerVideoGravityResizeAspectFill;
+    AVLayerVideoGravity gravity =
+        fitAspect ? AVLayerVideoGravityResizeAspect : AVLayerVideoGravityResizeAspectFill;
+    host.playerLayer.videoGravity = gravity;
+    host.pendingLayer.videoGravity = gravity;
     return 1;
 }
 
@@ -864,14 +897,16 @@ int32_t auralis_macos_host_tick(void *handle, uint8_t loopPlayback) {
                 toleranceBefore:kCMTimeZero
                  toleranceAfter:kCMTimeZero
               completionHandler:^(BOOL finished) {
-                  AuralisWallpaperHost *strongHost = weakHost;
-                  if (strongHost == nil) {
-                      return;
-                  }
-                  strongHost.loopSeekPending = NO;
-                  if (finished && strongHost.player == player) {
-                      [player playImmediatelyAtRate:strongHost.playbackRate];
-                  }
+                  dispatch_async(dispatch_get_main_queue(), ^{
+                      AuralisWallpaperHost *strongHost = weakHost;
+                      if (strongHost == nil) {
+                          return;
+                      }
+                      strongHost.loopSeekPending = NO;
+                      if (finished && strongHost.player == player && strongHost.wantsPlayback) {
+                          [player playImmediatelyAtRate:strongHost.playbackRate];
+                      }
+                  });
               }];
     }
     return 0;
@@ -1633,6 +1668,9 @@ void auralis_macos_studio_open(void) {
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
         gAuralisStudio.window.animationBehavior =
             AuralisShouldReduceMotion() ? NSWindowAnimationBehaviorNone : NSWindowAnimationBehaviorDefault;
+        if (gAuralisStudio.window.isMiniaturized) {
+            [gAuralisStudio.window deminiaturize:nil];
+        }
         [gAuralisStudio.window makeKeyAndOrderFront:nil];
         [application activateIgnoringOtherApps:YES];
     }
@@ -1684,6 +1722,10 @@ void auralis_macos_studio_update(const AuralisStudioState *state) {
         AuralisSetCheckbox(studio.loginCheckbox, state->launchAtLogin);
         AuralisSetCheckbox(studio.motionCheckbox, state->reduceMotion);
         AuralisSetCheckbox(studio.lockScreenCheckbox, state->matchLockScreen);
+        if (studio.previewLayer != nil) {
+            studio.previewLayer.videoGravity =
+                state->fitAspect ? AVLayerVideoGravityResizeAspect : AVLayerVideoGravityResizeAspectFill;
+        }
     }
 }
 

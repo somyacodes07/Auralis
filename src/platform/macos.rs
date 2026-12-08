@@ -108,6 +108,7 @@ extern "C" {
 extern "C" {
     fn auralis_macos_begin_menu(launch_at_login: u8, auto_update: u8);
     fn auralis_macos_set_update_menu_state(checking: u8, auto_update: u8);
+    fn auralis_macos_set_playback_menu_state(has_active: u8, paused: u8, muted: u8, has_recent: u8);
     fn auralis_macos_end_menu();
     fn auralis_macos_set_launch_menu_state(enabled: u8);
     fn auralis_macos_pump_events();
@@ -364,6 +365,7 @@ impl PlatformAdapter for MacOsPlatformAdapter {
         let mut displays = Vec::with_capacity(count as usize);
         let mut native_ids = HashMap::with_capacity(count as usize);
 
+        let has_main = display_ids[..count as usize].contains(&main_id);
         for (idx, &cg_id) in display_ids[..count as usize].iter().enumerate() {
             // SAFETY: CGDisplayBounds, CGDisplayPixelsWide, and CGDisplayPixelsHigh query valid active display IDs.
             let (bounds, px_w, px_h) = unsafe {
@@ -394,7 +396,7 @@ impl PlatformAdapter for MacOsPlatformAdapter {
                 top: bounds.origin.y.round() as i32,
                 width,
                 height,
-                is_primary: cg_id == main_id || idx == 0,
+                is_primary: if has_main { cg_id == main_id } else { idx == 0 },
             });
         }
 
@@ -1011,6 +1013,8 @@ struct MacApp {
     updater: UpdateAgent,
     /// Last (checking, automatic) state pushed to the menu bar items.
     pushed_update_menu: Option<(bool, bool)>,
+    /// Last (has_active, paused, muted, has_recent) state pushed to the menu bar items.
+    pushed_playback_menu: Option<(bool, bool, bool, bool)>,
     quit: bool,
 }
 
@@ -1081,6 +1085,44 @@ impl MacApp {
             self.pushed_update_menu = Some(state);
             // SAFETY: Updates two menu item titles/checkmarks on the AppKit main thread.
             unsafe { auralis_macos_set_update_menu_state(u8::from(state.0), u8::from(state.1)) };
+        }
+    }
+
+    /// Keep the menu bar playback items in step with the active wallpapers and recent list.
+    fn push_playback_menu(&mut self) {
+        let active: Vec<&MediaController> = self
+            .engine
+            .displays()
+            .iter()
+            .filter_map(|display| self.engine.controller(&display.id))
+            .filter(|controller| {
+                matches!(
+                    controller.state,
+                    PlaybackState::Playing { .. }
+                        | PlaybackState::Paused { .. }
+                        | PlaybackState::Loading { .. }
+                )
+            })
+            .collect();
+        let has_active = !active.is_empty();
+        let all_paused = has_active
+            && active
+                .iter()
+                .all(|c| matches!(c.state, PlaybackState::Paused { .. }));
+        let all_muted = has_active && active.iter().all(|c| c.muted);
+        let has_recent = !self.engine.config.recent_wallpapers.is_empty();
+        let state = (has_active, all_paused, all_muted, has_recent);
+        if self.pushed_playback_menu != Some(state) {
+            self.pushed_playback_menu = Some(state);
+            // SAFETY: Updates four menu item titles/enabled states on the AppKit main thread.
+            unsafe {
+                auralis_macos_set_playback_menu_state(
+                    u8::from(has_active),
+                    u8::from(all_paused),
+                    u8::from(all_muted),
+                    u8::from(has_recent),
+                );
+            }
         }
     }
 
@@ -1644,6 +1686,7 @@ pub fn run_macos_gui(initial_video: Option<PathBuf>, start_minimized: bool) -> R
         lock_screen: LockScreenSync::new(lock_screen_directory(&config_path)),
         updater: UpdateAgent::new(),
         pushed_update_menu: None,
+        pushed_playback_menu: None,
         quit: false,
     };
     app.push_reduce_motion();
@@ -1667,6 +1710,7 @@ pub fn run_macos_gui(initial_video: Option<PathBuf>, start_minimized: bool) -> R
             u8::from(app.engine.config.auto_update),
         );
     }
+    app.push_playback_menu();
     if let Some(warning) = load_warning {
         show_native_message("Auralis recovered its settings", &warning);
     }
@@ -1702,6 +1746,9 @@ pub fn run_macos_gui(initial_video: Option<PathBuf>, start_minimized: bool) -> R
         // Once a second (or right after an action) compare wallpapers with matched pictures.
         if changed || tick_counter.is_multiple_of(LOCK_SCREEN_SYNC_TICKS) {
             app.sync_lock_screen(false);
+        }
+        if changed || tick_counter.is_multiple_of(STUDIO_REFRESH_TICKS) {
+            app.push_playback_menu();
         }
         if app.studio_open {
             app.poll_preview_failure();
