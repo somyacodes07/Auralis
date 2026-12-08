@@ -5,6 +5,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-09
+
+### Fixed
+- macOS: removed the status bar button tooltip (`"Auralis"`) that could appear at stale screen coordinates when not hovering; VoiceOver still reads `"Auralis"` via `accessibilityLabel`.
+- macOS: dispatched AVFoundation loop-seek completion handlers back to the main queue and checked `wantsPlayback` before resuming, preventing a paused wallpaper from unexpectedly resuming after a loop seek.
+- macOS: **Open Auralis Studio…** now deminiaturizes a minimized Studio window before bringing it to front.
+- macOS: display enumeration now marks only `CGMainDisplayID()` as primary when present, instead of also marking index `0` when the main display is not first.
+- macOS: resizing a display or changing Fill/Fit scaling now also updates a pending replacement layer while it is loading, and toggling Fill/Fit in the Studio updates an active preview immediately.
+
+### Changed
+- macOS: the menu bar **Pause** / **Resume**, **Mute** / **Unmute**, **Stop Wallpaper**, and **Next Recent Wallpaper** items now reflect live playback and recent-list state and disable when unavailable.
+
 ## [1.0.0] - 2026-11-20
 
 First stable release. It is 1.0.0-rc.1 plus the two fixes below, found in macOS acceptance testing. Everything listed under 1.0.0-rc.1, including its Known Limitations, applies to 1.0.0.
