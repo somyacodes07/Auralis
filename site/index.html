@@ -3,46 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auralis: video wallpapers for Windows and macOS</title>
-<meta name="description" content="Auralis plays a video behind your desktop icons on Windows and macOS. It pauses for games and battery, keeps every display separate, and updates itself. Free and open source.">
+<title>Auralis — Live video wallpapers for Windows and macOS</title>
+<meta name="description" content="Auralis plays a video behind your desktop icons on Windows and macOS. It pauses for full-screen apps and battery, keeps every display separate, and updates itself. Free and open source.">
 <meta property="og:title" content="Auralis">
 <meta property="og:description" content="Put a video behind your desktop icons. Windows and macOS, free and open source.">
-<meta name="theme-color" content="#0d0d0e">
+<meta name="theme-color" content="#0c0c0e">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0d0d0e;
-  --surface: #111112;
-  --raise: #181819;
-  --ink: #f2f2f3;
-  --muted: #9a9aa0;
-  --faint: #5c5c62;
-  --line: #26262a;
+  --bg: #0c0c0e;
+  --surface: #131316;
+  --raise: #1b1b1f;
+  --ink: #f2f2f4;
+  --muted: #9898a0;
+  --faint: #5e5e66;
+  --line: #27272c;
+  --line-strong: #3a3a42;
+  --shadow: 0 36px 100px -36px rgba(0, 0, 0, .75);
   color-scheme: dark;
 }
+:root[data-theme="light"] {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --raise: #eaecef;
+  --ink: #161618;
+  --muted: #5a5a62;
+  --faint: #8c8c94;
+  --line: #dcdce2;
+  --line-strong: #c4c4cc;
+  --shadow: 0 28px 80px -32px rgba(22, 22, 24, .16);
+  color-scheme: light;
+}
 @media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f4f5;
+  :root:not([data-theme="dark"]) {
+    --bg: #f5f5f7;
     --surface: #ffffff;
-    --raise: #e8e8ea;
-    --ink: #181819;
-    --muted: #5c5c62;
-    --faint: #8e8e94;
-    --line: #d9d9dd;
+    --raise: #eaecef;
+    --ink: #161618;
+    --muted: #5a5a62;
+    --faint: #8c8c94;
+    --line: #dcdce2;
+    --line-strong: #c4c4cc;
+    --shadow: 0 28px 80px -32px rgba(22, 22, 24, .16);
     color-scheme: light;
   }
 }
-/* The desktop demo is always a dark desktop, whatever the page theme. */
+
+/* The interactive desktop preview is always a dark desktop surface. */
 .desk {
   position: relative;
-  --d-bg: #0b0b0c;
-  --d-ink: #f2f2f3;
-  --d-muted: #9a9aa0;
-  --d-line: rgba(242, 242, 243, .14);
-  --d-panel: #1b1b1d;
+  --d-bg: #0a0a0c;
+  --d-ink: #f2f2f4;
+  --d-muted: #9898a0;
+  --d-line: rgba(242, 242, 244, .14);
+  --d-panel: #1a1a1e;
 }
 
 * { box-sizing: border-box; }
@@ -52,206 +69,472 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 17px/1.55 "Schibsted Grotesk", system-ui, sans-serif;
+  font: 400 17px/1.6 "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
-a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
-.wrap { width: min(1200px, 100% - 32px); margin-inline: auto; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+.wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
 
 /* Header */
-.top { display: flex; align-items: center; justify-content: space-between; padding-block: 20px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; text-decoration: none; letter-spacing: -0.01em; }
-.brand svg { width: 30px; height: 30px; }
-.top nav { display: flex; align-items: center; gap: 28px; font-size: 15px; }
-.top nav a { text-decoration: none; color: var(--muted); }
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 19px;
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+.brand svg { width: 28px; height: 28px; }
+.top nav { display: flex; align-items: center; gap: 24px; font-size: 15px; }
+.top nav a { text-decoration: none; color: var(--muted); transition: color .15s ease; }
 .top nav a:hover { color: var(--ink); }
-.top nav .gh { color: var(--ink); display: inline-flex; gap: 8px; align-items: center; }
-.top nav .gh svg { width: 18px; height: 18px; }
+.top nav .gh {
+  color: var(--ink);
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.top nav .gh:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.top nav .gh svg { width: 16px; height: 16px; }
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--ink); background: var(--surface); }
+.theme-toggle svg { width: 17px; height: 17px; }
 
 /* Hero */
-.hero { padding-block: 56px 40px; text-align: center; }
-h1 {
-  font-size: clamp(3rem, 8.6vw, 7.4rem);
-  line-height: .94;
-  letter-spacing: -0.055em;
+.hero {
+  padding-block: 64px 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, .9fr);
+  gap: 32px 56px;
+  align-items: end;
+}
+.hero-copy h1 {
+  font-size: clamp(2.85rem, 6.8vw, 5.6rem);
+  line-height: .95;
+  letter-spacing: -0.05em;
   font-weight: 800;
-  margin: 0 auto 28px;
-  max-width: 12ch;
+  margin: 0;
+  max-width: 11ch;
 }
-.lede { font-size: clamp(18px, 1.6vw, 21px); color: var(--muted); max-width: 33em; margin: 0 auto 36px; }
-.get { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+.lede {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+  max-width: 38ch;
+}
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .btn {
-  display: inline-flex; align-items: center; gap: 12px;
-  min-height: 56px; padding: 0 28px;
-  border-radius: 14px;
-  background: var(--ink); color: var(--bg);
-  font-weight: 600; font-size: 18px; text-decoration: none;
-  transition: transform .12s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  transition: transform .12s ease, opacity .15s ease;
 }
-.btn:hover { text-decoration: none; }
+.btn:hover { text-decoration: none; opacity: .92; }
 .btn:active { transform: translateY(1px); }
-.btn svg { width: 20px; height: 20px; flex: none; }
-.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
-.meta { font-size: 14px; color: var(--muted); margin: 16px 0 0; min-height: 1.55em; }
-.alt { font-size: 15px; color: var(--muted); margin: 4px 0 0; min-height: 1.55em; }
+.btn svg { width: 19px; height: 19px; flex: none; }
+.btn.ghost {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.btn.ghost:hover { opacity: 1; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.release-meta { display: flex; flex-direction: column; gap: 3px; }
+.meta { font-size: 14px; color: var(--muted); margin: 0; min-height: 1.5em; }
+.alt { font-size: 14px; color: var(--muted); margin: 0; min-height: 1.5em; }
 
-/* Desktop demo */
-.demo { padding-block: 24px 24px; }
+/* Interactive Desktop Stage */
+.demo { padding-block: 12px 72px; }
+.bezel {
+  padding: 10px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line), var(--shadow);
+}
 .screen {
   position: relative;
-  aspect-ratio: 16 / 9.4;
-  border-radius: 18px;
+  aspect-ratio: 16 / 9.2;
+  border-radius: 15px;
   overflow: hidden;
   background: var(--d-bg);
-  box-shadow: 0 0 0 1px var(--line), 0 40px 120px -40px rgba(0, 0, 0, .6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
   isolation: isolate;
 }
 .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
-.screen .plain { position: absolute; inset: 0; z-index: 0; background: #2a2a2d; opacity: 0; transition: opacity .4s ease; }
+.screen .plain { position: absolute; inset: 0; z-index: 0; background: #26262a; opacity: 0; transition: opacity .4s ease; }
 .screen.stopped .plain { opacity: 1; }
 
-.icons { position: absolute; z-index: 2; top: 7%; left: 2.4%; display: grid; gap: 22px; }
-.desk[data-os="macos"] .icons { left: auto; right: 2.4%; top: 10%; }
-.icon { width: 84px; display: grid; justify-items: center; gap: 6px; color: var(--d-ink); font-size: 12.5px; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
-.icon svg { width: 42px; height: 42px; }
+.icons { position: absolute; z-index: 2; top: 7%; left: 2.5%; display: grid; gap: 20px; }
+.desk[data-os="macos"] .icons { left: auto; right: 2.5%; top: 11%; }
+.icon {
+  width: 82px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--d-ink);
+  font-size: 12px;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .92);
+}
+.icon svg { width: 40px; height: 40px; }
 
 .window {
-  position: absolute; z-index: 3;
-  left: 22%; top: 18%; width: 38%;
-  background: #f2f2f3; color: #181819;
-  border-radius: 10px;
-  box-shadow: 0 24px 60px -12px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.4);
+  position: absolute;
+  z-index: 3;
+  left: 20%;
+  top: 19%;
+  width: 39%;
+  background: #f4f4f6;
+  color: #161618;
+  border-radius: 11px;
+  box-shadow: 0 26px 64px -14px rgba(0, 0, 0, .72), 0 0 0 1px rgba(0, 0, 0, .42);
   overflow: hidden;
   font-size: 13px;
 }
-.window .bar { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: #e4e4e7; font-weight: 600; font-size: 12.5px; }
-.window .bar span { color: #5c5c62; font-weight: 400; }
+.window .bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: #e5e5ea;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.window .bar span { color: #5a5a62; font-weight: 400; }
 .window .body { padding: 14px 16px 18px; line-height: 1.5; }
 .window .body p { margin: 0 0 8px; }
-.window .body .rule { height: 7px; border-radius: 4px; background: #d9d9dd; margin: 9px 0; }
+.window .body .rule { height: 7px; border-radius: 4px; background: #d9d9e0; margin: 9px 0; }
 
-.bar-os { position: absolute; z-index: 4; left: 0; right: 0; display: flex; align-items: center; gap: 14px; padding: 0 14px; color: var(--d-ink); font-size: 12.5px; }
-.desk[data-os="windows"] .bar-os { bottom: 0; height: 44px; background: rgba(24,24,26,.94); border-top: 1px solid var(--d-line); justify-content: flex-end; }
-.desk[data-os="macos"] .bar-os { top: 0; height: 28px; background: rgba(24,24,26,.9); border-bottom: 1px solid var(--d-line); justify-content: flex-end; }
+.bar-os {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  color: var(--d-ink);
+  font-size: 12.5px;
+}
+.desk[data-os="windows"] .bar-os {
+  bottom: 0;
+  height: 44px;
+  background: rgba(20, 20, 24, .92);
+  border-top: 1px solid var(--d-line);
+  justify-content: flex-end;
+}
+.desk[data-os="macos"] .bar-os {
+  top: 0;
+  height: 28px;
+  background: rgba(20, 20, 24, .88);
+  border-bottom: 1px solid var(--d-line);
+  justify-content: flex-end;
+}
 .task { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
-.task i { display: block; width: 26px; height: 26px; border-radius: 6px; background: rgba(242,242,243,.16); }
+.task i { display: block; width: 25px; height: 25px; border-radius: 6px; background: rgba(242, 242, 244, .15); }
 .desk[data-os="macos"] .task { display: none; }
 .tray { display: inline-flex; align-items: center; gap: 12px; }
 .tray-btn {
-  display: grid; place-items: center; width: 30px; height: 26px; border-radius: 6px;
-  background: rgba(242,242,243,.14); color: var(--d-ink); border: 0; padding: 0; cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(242, 242, 244, .16);
+  color: var(--d-ink);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
-.tray-btn svg { width: 17px; height: 17px; }
-.clock { font-variant-numeric: tabular-nums; color: var(--d-ink); }
+.tray-btn:hover { background: rgba(242, 242, 244, .26); }
+.tray-btn svg { width: 16px; height: 16px; }
+.clock { font-variant-numeric: tabular-nums; color: var(--d-ink); font-size: 12px; }
 
 .menu {
-  position: absolute; z-index: 5;
-  min-width: 260px;
-  margin: 0; padding: 6px; list-style: none;
-  background: var(--d-panel); color: var(--d-ink);
-  border: 1px solid rgba(242,242,243,.16);
-  border-radius: 10px;
-  box-shadow: 0 20px 50px -10px rgba(0,0,0,.7);
+  position: absolute;
+  z-index: 5;
+  min-width: 264px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--d-panel);
+  color: var(--d-ink);
+  border: 1px solid rgba(242, 242, 244, .16);
+  border-radius: 11px;
+  box-shadow: 0 22px 54px -10px rgba(0, 0, 0, .75);
   font-size: 13.5px;
 }
-.desk[data-os="windows"] .menu { right: 14px; bottom: 52px; }
-.desk[data-os="macos"] .menu { right: 14px; top: 34px; }
-.menu li[role="separator"] { height: 1px; margin: 5px 8px; background: rgba(242,242,243,.12); }
+.desk[data-os="windows"] .menu { right: 24px; bottom: 62px; }
+.desk[data-os="macos"] .menu { right: 24px; top: 44px; }
+.menu li[role="separator"] { height: 1px; margin: 5px 8px; background: rgba(242, 242, 244, .12); }
 .menu button {
-  width: 100%; display: flex; align-items: center; gap: 10px;
-  font: inherit; color: inherit; text-align: left;
-  padding: 6px 10px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
 }
-.menu button:hover, .menu button:focus-visible { background: rgba(242,242,243,.12); outline: none; }
+.menu button:hover:not(:disabled), .menu button:focus-visible:not(:disabled) {
+  background: rgba(242, 242, 244, .12);
+  outline: none;
+}
+.menu button:disabled { opacity: .4; cursor: default; }
 .menu .check { width: 14px; flex: none; text-align: center; }
-.menu kbd { margin-left: auto; color: var(--d-muted); font: inherit; }
+.menu kbd { margin-left: auto; color: var(--d-muted); font: inherit; background: transparent; border: 0; padding: 0; }
 .menu[hidden] { display: none; }
 
 .caption {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
-  margin-top: 16px; font-size: 14px; color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 16px;
+  padding-inline: 4px;
+  font-size: 14px;
+  color: var(--muted);
 }
-.caption .now { color: var(--ink); }
-.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--raise); }
-.seg button { font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 0; padding: 5px 12px; border-radius: 8px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.caption .now { color: var(--ink); font-weight: 500; }
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.seg button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  padding: 5px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--raise);
+  color: var(--ink);
+  font-weight: 600;
+}
 
 /* Sections */
-.real { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
-.real figure { margin: 0; }
-.real video, .real img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.real figcaption { color: var(--muted); font-size: 15px; margin-top: 12px; }
-@media (max-width: 760px) { .real { grid-template-columns: 1fr; } }
-section { padding-block: 120px; }
+section { padding-block: 104px; }
 section + section { border-top: 1px solid var(--line); }
-h2 {
-  font-size: clamp(2.2rem, 5vw, 4.2rem);
-  line-height: 1;
-  letter-spacing: -0.045em;
-  font-weight: 800;
-  margin: 0 0 20px;
-  max-width: 14ch;
+.sec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px 56px;
+  align-items: end;
+  margin-bottom: 56px;
 }
-.intro { color: var(--muted); font-size: 19px; max-width: 34em; margin: 0 0 64px; }
+h2 {
+  font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  margin: 0;
+  max-width: 13ch;
+}
+.intro { color: var(--muted); font-size: 18px; max-width: 44ch; margin: 0; }
 
-/* Feature list: big statement + detail, two per row */
-.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px 64px; }
-.feature { display: grid; grid-template-rows: auto auto 1fr; gap: 14px; }
-.feature .art { aspect-ratio: 16 / 7; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; display: grid; place-items: center; }
-.feature .art svg { width: 100%; height: 100%; }
-.feature h3 { font-size: clamp(1.4rem, 2.2vw, 1.85rem); line-height: 1.12; letter-spacing: -0.025em; font-weight: 700; margin: 10px 0 0; }
-.feature p { margin: 0; color: var(--muted); max-width: 32em; }
+/* Real desktop showcase */
+.real {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.real figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.real video, .real img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #0a0a0c;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.real figcaption {
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+  margin-top: 14px;
+}
+.real figcaption strong { color: var(--ink); font-weight: 600; }
+
+/* Feature architecture grid: 4 illustrated pillars + 4 compact specs */
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.pillar {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pillar .art {
+  aspect-ratio: 16 / 7;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.pillar .art svg { width: 100%; height: 100%; }
+.pillar h3 {
+  font-size: 21px;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.pillar p { margin: 0; color: var(--muted); font-size: 16px; max-width: 44ch; }
+
+.sub-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 32px;
+  margin-top: 48px;
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+.sub-feature h3 {
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.sub-feature p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+
 .art .ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .art .dim { stroke: var(--faint); }
-.art .box { fill: var(--raise); stroke: var(--line); }
+.art .box { fill: var(--surface); stroke: var(--line-strong); }
 .art .solid { fill: var(--ink); }
 .art text { fill: var(--muted); font: 500 13px "Schibsted Grotesk", system-ui, sans-serif; }
-.art text.strong { fill: var(--ink); }
+.art text.strong { fill: var(--ink); font-weight: 600; }
 
-/* Behaviour table */
+/* Behaviour specification */
 .when { width: 100%; border-collapse: collapse; }
-.when th, .when td { text-align: left; vertical-align: top; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.when th, .when td { text-align: left; vertical-align: top; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .when thead th { font-size: 14px; font-weight: 500; color: var(--muted); padding-top: 0; }
-.when tbody th { font-weight: 600; font-size: 19px; letter-spacing: -0.01em; width: 46%; padding-right: 32px; }
-.when td { color: var(--muted); font-size: 17px; }
+.when tbody th { font-weight: 600; font-size: 18px; letter-spacing: -0.01em; width: 44%; padding-right: 32px; }
+.when td { color: var(--muted); font-size: 16.5px; }
 .when td b { color: var(--ink); font-weight: 600; }
 
-/* Numbers */
-.numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 96px; }
-.numbers div { border-top: 1px solid var(--ink); padding-top: 18px; }
-.numbers strong { display: block; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1; font-weight: 800; letter-spacing: -0.04em; }
-.numbers span { display: block; margin-top: 10px; color: var(--muted); font-size: 15px; }
+.numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 72px; }
+.numbers div { border-top: 1px solid var(--ink); padding-top: 16px; }
+.numbers strong { display: block; font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1; font-weight: 800; letter-spacing: -0.04em; }
+.numbers span { display: block; margin-top: 8px; color: var(--muted); font-size: 14.5px; }
 
 /* Install */
-.install { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; }
-.tabs { display: flex; flex-direction: column; gap: 4px; }
+.install { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
+.tabs { display: flex; flex-direction: column; gap: 6px; }
 .tabs button {
-  font: inherit; text-align: left; cursor: pointer;
-  padding: 12px 16px; border-radius: 10px;
-  border: 0; background: transparent; color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
 }
-.tabs button[aria-selected="true"] { background: var(--raise); color: var(--ink); font-weight: 600; }
-.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; max-width: 40em; }
-.steps li { counter-increment: s; position: relative; padding: 0 0 32px 60px; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; max-width: 44em; }
+.steps li { counter-increment: s; position: relative; padding: 0 0 30px 56px; }
+.steps li:last-child { padding-bottom: 0; }
 .steps li::before {
   content: counter(s);
-  position: absolute; left: 0; top: -4px;
-  width: 38px; height: 38px; border-radius: 50%;
-  background: var(--ink); color: var(--bg);
-  display: grid; place-items: center;
-  font-size: 15px; font-weight: 700;
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
 }
-.steps h3 { font-size: 19px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.01em; }
-.steps p { margin: 0; color: var(--muted); }
-kbd, code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: .86em; }
+.steps h3 { font-size: 18px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.01em; }
+.steps p { margin: 0; color: var(--muted); font-size: 16px; }
+kbd, code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-size: .85em; }
 kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
-.note { margin: 24px 0 0; color: var(--muted); font-size: 15px; max-width: 40em; }
+.note { margin: 28px 0 0; color: var(--muted); font-size: 14.5px; max-width: 44em; }
 
 /* Files */
 .files { width: 100%; border-collapse: collapse; font-size: 15px; }
-.files th, .files td { text-align: left; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); }
+.files th, .files td { text-align: left; padding: 15px 16px 15px 0; border-bottom: 1px solid var(--line); }
 .files thead th { font-weight: 500; color: var(--muted); font-size: 14px; }
 .files td.num { white-space: nowrap; color: var(--muted); }
 .files td.file a { font-weight: 500; word-break: break-all; }
@@ -260,37 +543,53 @@ kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; backg
 
 /* Closing */
 .closing { text-align: center; }
-.closing h2 { margin-inline: auto; }
-.closing .intro { margin-inline: auto; margin-bottom: 40px; }
-.closing svg.big { width: 120px; height: 120px; margin-bottom: 32px; }
+.closing h2 { margin-inline: auto; max-width: 14ch; }
+.closing .intro { margin: 18px auto 36px; }
+.closing .get { justify-content: center; }
+.closing svg.big { width: 104px; height: 104px; margin-bottom: 24px; }
 .closing svg.big path { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 
-footer { border-top: 1px solid var(--line); padding-block: 40px 56px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+footer {
+  border-top: 1px solid var(--line);
+  padding-block: 36px 52px;
+  color: var(--muted);
+  font-size: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
 footer a { color: var(--ink); }
-footer nav { display: flex; gap: 20px; }
+footer nav { display: flex; gap: 22px; }
 
 @media (max-width: 980px) {
+  .hero { grid-template-columns: 1fr; padding-block: 44px 28px; }
+  .sec-head { grid-template-columns: 1fr; margin-bottom: 40px; }
+  .sub-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .window { left: 16%; width: 48%; }
   .menu { min-width: 220px; font-size: 12.5px; }
 }
 @media (max-width: 760px) {
-  .hero { padding-top: 24px; }
-  .screen { aspect-ratio: 3 / 4; }
+  .wrap { width: min(1180px, 100% - 28px); }
+  .bezel { padding: 6px; border-radius: 18px; }
+  .screen { aspect-ratio: 3 / 4; border-radius: 12px; }
   .icons { gap: 14px; }
   .icon { width: 70px; font-size: 11.5px; }
   .icon svg { width: 34px; height: 34px; }
-  .window { left: 6%; right: 6%; width: auto; top: 56%; }
+  .window { left: 6%; right: 6%; width: auto; top: 55%; }
   .task { display: none; }
   .desk .menu { position: static; margin-top: 12px; min-width: 0; }
-  .features { grid-template-columns: 1fr; gap: 56px; }
-  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 64px; }
-  .install { grid-template-columns: 1fr; gap: 28px; }
+  .real { grid-template-columns: 1fr; }
+  .pillars { grid-template-columns: 1fr; }
+  .sub-features { grid-template-columns: 1fr; gap: 24px; }
+  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 48px; }
+  .install { grid-template-columns: 1fr; gap: 24px; }
   .tabs { flex-direction: row; }
   .when, .when tbody, .when tr, .when th, .when td { display: block; }
   .when thead { display: none; }
-  .when tbody th { width: auto; border-bottom: 0; padding: 20px 0 4px; }
-  .when td { padding: 0 0 20px; }
-  section { padding-block: 80px; }
+  .when tbody th { width: auto; border-bottom: 0; padding: 18px 0 4px; }
+  .when td { padding: 0 0 18px; }
+  section { padding-block: 72px; }
   .top nav a.hide-sm { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -309,8 +608,12 @@ footer nav { display: flex; gap: 20px; }
 <header class="wrap top">
   <a class="brand" href="#" aria-label="Auralis home"><svg aria-hidden="true"><use href="#mark"/></svg>Auralis</a>
   <nav aria-label="Site">
+    <a class="hide-sm" href="#real">Demo</a>
     <a class="hide-sm" href="#features">Features</a>
     <a class="hide-sm" href="#install">Install</a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+    </button>
     <a class="gh" href="https://github.com/somyacodes07/Auralis">
       <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       Source
@@ -320,48 +623,57 @@ footer nav { display: flex; gap: 20px; }
 
 <main>
   <div class="wrap hero">
-    <h1>Put a video behind your desktop icons.</h1>
-    <p class="lede">Auralis turns any video file into your wallpaper on Windows and macOS. It plays under your icons and windows, steps aside for games and battery, and keeps itself up to date.</p>
-    <div class="get">
-      <a class="btn" id="primary" href="https://github.com/somyacodes07/Auralis/releases">
-        <svg id="primary-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-        <span id="primary-label">Download Auralis</span>
-      </a>
+    <div class="hero-copy">
+      <h1>Put a video behind your desktop icons.</h1>
     </div>
-    <p class="meta" id="meta" aria-live="polite">Finding the newest build…</p>
-    <p class="alt" id="alt"></p>
+    <div class="hero-actions">
+      <p class="lede">Auralis turns any local video into your wallpaper on Windows and macOS. It plays under your icons and windows, pauses for full-screen apps and battery, and updates itself.</p>
+      <div class="get">
+        <a class="btn" id="primary" href="https://github.com/somyacodes07/Auralis/releases">
+          <svg id="primary-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+          <span id="primary-label">Download Auralis</span>
+        </a>
+        <a class="btn ghost" href="#files">All downloads</a>
+      </div>
+      <div class="release-meta">
+        <p class="meta" id="meta" aria-live="polite">Finding the newest build…</p>
+        <p class="alt" id="alt"></p>
+      </div>
+    </div>
   </div>
 
   <div class="wrap demo">
     <div class="desk" id="desk" data-os="windows">
-      <div class="screen" id="screen">
-        <canvas id="wall" aria-hidden="true"></canvas>
-        <div class="plain" aria-hidden="true"></div>
+      <div class="bezel">
+        <div class="screen" id="screen">
+          <canvas id="wall" aria-hidden="true"></canvas>
+          <div class="plain" aria-hidden="true"></div>
 
-        <div class="icons" aria-hidden="true">
-          <div class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 14a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="rgba(242,242,243,.12)"/></svg>Projects</div>
-          <div class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 6h17l9 9v27H12z" fill="rgba(242,242,243,.12)"/><path d="M29 6v9h9M18 24h14M18 30h14M18 36h9"/></svg>Notes.txt</div>
-          <div class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="11" width="36" height="26" rx="3" fill="rgba(242,242,243,.12)"/><path d="M21 19v10l8-5z" fill="currentColor"/></svg>Harbour.mov</div>
-        </div>
-
-        <div class="window" aria-hidden="true">
-          <div class="bar">Notes <span>An ordinary window</span></div>
-          <div class="body">
-            <p>The wallpaper stays under this window and under your icons.</p>
-            <div class="rule" style="width:92%"></div>
-            <div class="rule" style="width:78%"></div>
-            <div class="rule" style="width:85%"></div>
-            <div class="rule" style="width:46%"></div>
+          <div class="icons" aria-hidden="true">
+            <div class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 14a3 3 0 0 1 3-3h10l4 4h16a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="rgba(242,242,244,.12)"/></svg>Projects</div>
+            <div class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 6h17l9 9v27H12z" fill="rgba(242,242,244,.12)"/><path d="M29 6v9h9M18 24h14M18 30h14M18 36h9"/></svg>Notes.txt</div>
+            <div class="icon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="11" width="36" height="26" rx="3" fill="rgba(242,242,244,.12)"/><path d="M21 19v10l8-5z" fill="currentColor"/></svg>Harbour.mov</div>
           </div>
-        </div>
 
-        <div class="bar-os">
-          <div class="task" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="tray">
-            <button class="tray-btn" id="tray" type="button" aria-expanded="true" aria-controls="menu" aria-label="Auralis menu">
-              <svg aria-hidden="true"><use href="#mark"/></svg>
-            </button>
-            <span class="clock" id="clock" aria-hidden="true">9:41</span>
+          <div class="window" aria-hidden="true">
+            <div class="bar">Notes <span>An ordinary window</span></div>
+            <div class="body">
+              <p>The wallpaper stays under this window and under your icons.</p>
+              <div class="rule" style="width:92%"></div>
+              <div class="rule" style="width:78%"></div>
+              <div class="rule" style="width:85%"></div>
+              <div class="rule" style="width:46%"></div>
+            </div>
+          </div>
+
+          <div class="bar-os">
+            <div class="task" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="tray">
+              <button class="tray-btn" id="tray" type="button" aria-expanded="true" aria-controls="menu" aria-label="Auralis menu">
+                <svg aria-hidden="true"><use href="#mark"/></svg>
+              </button>
+              <span class="clock" id="clock" aria-hidden="true">9:41</span>
+            </div>
           </div>
         </div>
       </div>
@@ -378,16 +690,18 @@ footer nav { display: flex; gap: 20px; }
 
   <section id="real">
     <div class="wrap">
-      <h2>On a real desktop</h2>
-      <p class="intro">Recorded on Windows 11 with Auralis 1.0: choose a video, set it, and hide the Studio. The wallpaper keeps playing behind the icons.</p>
+      <div class="sec-head">
+        <h2>On a real desktop</h2>
+        <p class="intro">Recorded on Windows 11 with Auralis 1.0: choose a video, set it, and close the Studio. The wallpaper keeps playing behind your icons.</p>
+      </div>
       <div class="real">
         <figure>
           <video id="demo-video" src="media/demo.mp4" poster="media/demo-poster.jpg" width="1280" height="720" muted loop playsinline controls preload="metadata"></video>
-          <figcaption>Two 4K videos, switched from the Studio.</figcaption>
+          <figcaption><strong>Real-time switching:</strong> two 4K videos switched from Auralis Studio.</figcaption>
         </figure>
         <figure>
           <img src="media/task-manager.png" width="909" height="512" alt="Windows Task Manager showing Auralis live wallpaper at 0% CPU and 18.1 MB memory while playing a 4K video" loading="lazy">
-          <figcaption>Playing a 4K video: 0% CPU and under 20 MB in Task Manager on the test PC. Decoding runs on the GPU; the decoder's buffers are counted under Commit size, not here.</figcaption>
+          <figcaption><strong>0% CPU, under 20 MB in Task Manager</strong> playing a 4K video on the test PC. Decoding runs on the GPU; decoder buffers are counted under Commit size.</figcaption>
         </figure>
       </div>
     </div>
@@ -395,130 +709,90 @@ footer nav { display: flex; gap: 20px; }
 
   <section id="features">
     <div class="wrap">
-      <h2>Made to live on your desktop</h2>
-      <p class="intro">Auralis is built in Rust around the video engine your computer already has, so it looks right and gets out of the way.</p>
+      <div class="sec-head">
+        <h2>Made to live on your desktop</h2>
+        <p class="intro">Built in Rust around the native video engine your computer already has, so it looks right and gets out of the way.</p>
+      </div>
 
-      <div class="features">
-        <article class="feature">
+      <div class="pillars">
+        <article class="pillar">
           <div class="art" aria-hidden="true">
             <svg viewBox="0 0 560 245">
-              <rect class="box" x="40" y="40" width="480" height="165" rx="12"/>
-              <path class="ln dim" d="M60 170 C 140 120, 200 200, 280 150 S 420 110, 500 160"/>
-              <path class="ln" d="M60 150 C 140 100, 200 180, 280 130 S 420 90, 500 140"/>
-              <rect x="70" y="62" width="34" height="28" rx="5" class="solid" opacity=".85"/>
-              <rect x="70" y="100" width="34" height="28" rx="5" class="solid" opacity=".85"/>
-              <rect x="300" y="64" width="190" height="70" rx="8" fill="var(--ink)"/>
-              <text x="316" y="104" style="fill:var(--bg)">Your windows on top</text>
+              <rect class="box" x="40" y="36" width="480" height="172" rx="12"/>
+              <path class="ln dim" d="M60 172 C 140 122, 200 202, 280 152 S 420 112, 500 162"/>
+              <path class="ln" d="M60 152 C 140 102, 200 182, 280 132 S 420 92, 500 142"/>
+              <rect x="68" y="58" width="34" height="28" rx="5" class="solid" opacity=".85"/>
+              <rect x="68" y="96" width="34" height="28" rx="5" class="solid" opacity=".85"/>
+              <rect x="300" y="60" width="192" height="72" rx="8" fill="var(--ink)"/>
+              <text x="318" y="101" style="fill:var(--bg)">Your windows on top</text>
             </svg>
           </div>
           <h3>Behind your icons, under every window</h3>
-          <p>On Windows it sits in the desktop layer behind the icons. On macOS it’s a desktop window under everything else. Clicking the desktop still works the way it always has.</p>
+          <p>On Windows it attaches to the desktop layer behind your icons. On macOS it lives in a borderless window one level below Finder’s desktop icons. Clicking the desktop works normally.</p>
         </article>
 
-        <article class="feature">
+        <article class="pillar">
           <div class="art" aria-hidden="true">
             <svg viewBox="0 0 560 245">
-              <text x="60" y="78" class="strong">Media Foundation</text>
-              <text x="60" y="100">Windows</text>
-              <text x="320" y="78" class="strong">AVFoundation</text>
-              <text x="320" y="100">macOS</text>
-              <path class="ln" d="M60 160 h440"/>
-              <path class="ln" d="M60 160 v-14 M170 160 v-26 M280 160 v-40 M390 160 v-22 M500 160 v-12"/>
+              <text x="60" y="76" class="strong">Media Foundation</text>
+              <text x="60" y="98">Windows 10 / 11</text>
+              <text x="330" y="76" class="strong">AVFoundation</text>
+              <text x="330" y="98">macOS 13+</text>
+              <path class="ln" d="M60 156 h440"/>
+              <path class="ln" d="M60 156 v-14 M170 156 v-28 M280 156 v-42 M390 156 v-22 M500 156 v-12"/>
               <text x="60" y="196">Hardware decoding, original resolution, no extra codecs</text>
             </svg>
           </div>
           <h3>Plays video the way your system does</h3>
-          <p>Auralis uses Media Foundation on Windows and AVFoundation on macOS: the same playback the OS uses itself, with hardware decoding where your machine has it. MP4, MOV, M4V, MKV and WebM files are accepted.</p>
+          <p>Auralis uses Media Foundation on Windows and AVFoundation on macOS—the same playback engine your OS uses—with hardware decoding where supported. Accepts MP4, MOV, M4V, MKV, and WebM.</p>
         </article>
 
-        <article class="feature">
+        <article class="pillar">
           <div class="art" aria-hidden="true">
             <svg viewBox="0 0 560 245">
-              <rect class="box" x="40" y="50" width="220" height="130" rx="10"/>
-              <rect class="box" x="290" y="70" width="230" height="110" rx="10"/>
-              <path class="ln" d="M60 130 C 100 90, 140 160, 180 120 S 230 100, 240 120"/>
-              <path class="ln" d="M310 120 q 25 -30 50 0 t 50 0 t 50 0 t 40 0"/>
-              <path class="ln dim" d="M150 180 v20 M110 200 h80 M405 180 v20 M365 200 h80"/>
+              <rect class="box" x="40" y="48" width="220" height="130" rx="10"/>
+              <rect class="box" x="290" y="68" width="230" height="110" rx="10"/>
+              <path class="ln" d="M60 128 C 100 88, 140 158, 180 118 S 230 98, 240 118"/>
+              <path class="ln" d="M310 118 q 25 -30 50 0 t 50 0 t 50 0 t 40 0"/>
+              <path class="ln dim" d="M150 178 v20 M110 198 h80 M405 178 v20 M365 198 h80"/>
             </svg>
           </div>
           <h3>A different video on every display</h3>
-          <p>Pick a video per monitor, or one for all of them. Plug a display in or take one away and Auralis rebuilds the wallpaper for the new layout.</p>
+          <p>Pick a separate video per monitor or share one across all of them. Plug in or unplug a display and Auralis rebuilds the wallpaper layout automatically.</p>
         </article>
 
-        <article class="feature">
+        <article class="pillar">
           <div class="art" aria-hidden="true">
             <svg viewBox="0 0 560 245">
-              <path class="ln dim" d="M60 140 h440"/>
-              <path class="ln" d="M60 140 C 110 90, 150 190, 200 140"/>
-              <rect x="226" y="108" width="12" height="64" rx="3" class="solid"/>
-              <rect x="248" y="108" width="12" height="64" rx="3" class="solid"/>
-              <path class="ln" d="M290 140 C 340 90, 380 190, 430 140 S 480 100, 500 140"/>
-              <text x="60" y="210">Full screen, battery, sleep</text>
+              <path class="ln dim" d="M60 136 h440"/>
+              <path class="ln" d="M60 136 C 110 86, 150 186, 200 136"/>
+              <rect x="226" y="104" width="12" height="64" rx="3" class="solid"/>
+              <rect x="248" y="104" width="12" height="64" rx="3" class="solid"/>
+              <path class="ln" d="M290 136 C 340 86, 380 186, 430 136 S 480 96, 500 136"/>
+              <text x="60" y="204">Full-screen apps, battery power, sleep and wake</text>
             </svg>
           </div>
           <h3>Pauses when it should</h3>
-          <p>A game or film goes full screen, your laptop unplugs, or the computer sleeps: playback pauses and picks up again afterwards. Each rule is a switch you control.</p>
+          <p>When a game or app goes full screen, your laptop switches to battery, or your computer sleeps, playback pauses and resumes cleanly afterwards. Every rule is a toggle you control.</p>
         </article>
+      </div>
 
-        <article class="feature">
-          <div class="art" aria-hidden="true">
-            <svg viewBox="0 0 560 245">
-              <circle cx="280" cy="122" r="62" fill="none" stroke="var(--line)" stroke-width="2"/>
-              <path class="ln" d="M280 60 a62 62 0 0 1 58 40"/>
-              <path class="ln" d="M330 92 l8 9 l10 -8"/>
-              <use href="#mark" x="256" y="98" width="48" height="48" style="color:var(--ink)"/>
-              <text x="60" y="214">Checked against its SHA-256 before it installs</text>
-            </svg>
-          </div>
+      <div class="sub-features">
+        <article class="sub-feature">
           <h3>Keeps itself up to date</h3>
-          <p>Once a day Auralis looks for a newer build, checks the download against its published checksum, installs it and comes straight back with your wallpaper. Prefer to update by hand? Turn it off in the menu.</p>
+          <p>Checks GitHub Releases daily, verifies the download against its SHA-256 checksum, installs, and relaunches with your wallpaper intact.</p>
         </article>
-
-        <article class="feature">
-          <div class="art" aria-hidden="true">
-            <svg viewBox="0 0 560 245">
-              <text x="60" y="70" class="strong">Speed</text>
-              <path class="ln dim" d="M60 92 h440"/>
-              <path class="ln" d="M60 92 h170"/>
-              <circle cx="230" cy="92" r="8" class="solid"/>
-              <text x="60" y="120">0.25×</text><text x="466" y="120">2.00×</text>
-              <text x="60" y="168" class="strong">Fill</text>
-              <text x="130" y="168">Fit</text>
-              <text x="200" y="168">Loop</text>
-              <text x="280" y="168">Volume</text>
-              <text x="370" y="168">10 recent videos</text>
-            </svg>
-          </div>
+        <article class="sub-feature">
           <h3>Small controls that matter</h3>
-          <p>Fill the screen or letterbox to fit, change speed from 0.25× to 2×, loop, mute or set the volume, and flick through your ten most recent videos from the tray or menu bar.</p>
+          <p>Fill or Fit scaling, 0.25× to 2.00× speed, looping, mute and volume, plus one-click cycling through your ten most recent videos.</p>
         </article>
-
-        <article class="feature">
-          <div class="art" aria-hidden="true">
-            <svg viewBox="0 0 560 245">
-              <rect class="box" x="180" y="30" width="200" height="185" rx="22"/>
-              <text x="246" y="92" class="strong" style="font-size:40px;font-weight:700">9:41</text>
-              <path class="ln" d="M196 170 C 236 140, 266 196, 306 160 S 350 146, 364 166"/>
-            </svg>
-          </div>
-          <h3>Lock screen to match, on Mac</h3>
-          <p>macOS only allows still pictures on the lock screen, so Auralis can set a frame from your video as the desktop picture. Turn it off and your original picture comes back exactly as it was.</p>
+        <article class="sub-feature">
+          <h3>Lock screen match on Mac</h3>
+          <p>Sets a still frame from your video as the macOS desktop picture for Mission Control and the lock screen, and restores your original on quit.</p>
         </article>
-
-        <article class="feature">
-          <div class="art" aria-hidden="true">
-            <svg viewBox="0 0 560 245">
-              <text x="60" y="80" class="strong">Wallpaper A</text>
-              <path class="ln" d="M60 100 h180"/>
-              <text x="320" y="80" class="strong">Wallpaper B</text>
-              <path class="ln dim" d="M320 100 h180" stroke-dasharray="6 8"/>
-              <text x="320" y="130">Didn’t load</text>
-              <text x="60" y="130">Still playing</text>
-              <text x="60" y="196">Settings backed up if a file is ever damaged</text>
-            </svg>
-          </div>
+        <article class="sub-feature">
           <h3>Nothing breaks your desktop</h3>
-          <p>If a new video fails to load, the one you had keeps playing. Close the Studio and the wallpaper carries on. Quit, and your normal desktop comes back.</p>
+          <p>If a replacement video fails to load, the previous wallpaper keeps playing. Closing the Studio keeps playback running; quitting restores your desktop.</p>
         </article>
       </div>
     </div>
@@ -526,32 +800,36 @@ footer nav { display: flex; gap: 20px; }
 
   <section id="behaviour">
     <div class="wrap">
-      <h2>It stays out of your way</h2>
-      <p class="intro">A wallpaper should never be the thing you have to manage. This is what Auralis does on its own.</p>
+      <div class="sec-head">
+        <h2>It stays out of your way</h2>
+        <p class="intro">A wallpaper should never be something you have to manage. This is what Auralis handles on its own.</p>
+      </div>
       <table class="when">
         <thead><tr><th scope="col">When</th><th scope="col">Auralis</th></tr></thead>
         <tbody>
-          <tr><th scope="row">You close the Studio window</th><td><b>Keeps playing.</b> Controls live in the tray on Windows and the menu bar on macOS.</td></tr>
-          <tr><th scope="row">A game or video goes full screen</th><td><b>Pauses</b> until the desktop is visible again.</td></tr>
-          <tr><th scope="row">Your laptop switches to battery</th><td><b>Pauses</b>, so the wallpaper doesn’t drain it.</td></tr>
-          <tr><th scope="row">The computer sleeps and wakes</th><td><b>Pauses before sleep</b> and picks up where it left off.</td></tr>
-          <tr><th scope="row">A new build is published</th><td><b>Updates itself</b> within a day and comes back with the same wallpaper.</td></tr>
-          <tr><th scope="row">You sign in</th><td><b>Starts in the background</b> if you turned on start at login.</td></tr>
+          <tr><th scope="row">You close the Studio window</th><td><b>Keeps playing.</b> Quick controls stay in the Windows tray or macOS menu bar.</td></tr>
+          <tr><th scope="row">A game or app goes full screen</th><td><b>Pauses</b> automatically until the desktop is visible again (including notched MacBooks).</td></tr>
+          <tr><th scope="row">Your laptop switches to battery</th><td><b>Pauses</b> on battery or Low Power Mode so your wallpaper doesn’t drain it.</td></tr>
+          <tr><th scope="row">The computer sleeps and wakes</th><td><b>Pauses before sleep</b> and picks up smoothly where it left off.</td></tr>
+          <tr><th scope="row">A new build is published</th><td><b>Updates itself</b> once a day and relaunches with the same wallpaper.</td></tr>
+          <tr><th scope="row">You sign in</th><td><b>Starts minimized</b> in the background when Launch at login is enabled.</td></tr>
         </tbody>
       </table>
       <div class="numbers">
-        <div><strong>2</strong><span>Systems: Windows 10 and 11, macOS 13 and later</span></div>
-        <div><strong>0.25–2×</strong><span>Playback speed</span></div>
+        <div><strong>2</strong><span>Platforms: Windows 10/11 and macOS 13+</span></div>
+        <div><strong>0.25–2×</strong><span>Playback speed range</span></div>
         <div><strong>10</strong><span>Recent videos one click away</span></div>
-        <div><strong>0</strong><span>Accounts, ads or tracking</span></div>
+        <div><strong>0</strong><span>Accounts, ads, or telemetry</span></div>
       </div>
     </div>
   </section>
 
   <section id="install">
     <div class="wrap">
-      <h2>Install in a minute</h2>
-      <p class="intro">You need Windows 10 or 11 (x64), or macOS 13 or later on Apple silicon or Intel.</p>
+      <div class="sec-head">
+        <h2>Install in a minute</h2>
+        <p class="intro">Requires Windows 10 or 11 (x64), or macOS 13 or later on Apple Silicon or Intel.</p>
+      </div>
       <div class="install">
         <div class="tabs" role="tablist" aria-label="Operating system">
           <button role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="true">Windows</button>
@@ -559,16 +837,16 @@ footer nav { display: flex; gap: 20px; }
         </div>
         <div>
           <ol class="steps" role="tabpanel" id="panel-windows" aria-labelledby="tab-windows">
-            <li><h3>Run the installer</h3><p>Open <code>…-windows-x86_64-setup.exe</code>. It installs for your account only, so no administrator rights are needed.</p></li>
+            <li><h3>Run the installer</h3><p>Open <code>…-windows-x86_64-setup.exe</code>. It installs for your user account only, so no administrator rights are needed.</p></li>
             <li><h3>Get past SmartScreen</h3><p>Builds aren’t code-signed yet. If Windows says it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.</p></li>
             <li><h3>Pick a video</h3><p>Drop a video onto Auralis Studio and choose <b>Set as wallpaper</b>. Uninstall any time from Settings, Apps.</p></li>
           </ol>
           <ol class="steps" role="tabpanel" id="panel-macos" aria-labelledby="tab-macos" hidden>
             <li><h3>Open the disk image</h3><p>Open <code>…-macos-universal.dmg</code> and drag Auralis into Applications.</p></li>
             <li><h3>Open it the first time</h3><p>Builds aren’t notarized yet. <kbd>Control</kbd>-click Auralis in Applications and choose <b>Open</b>. You only need to do this once.</p></li>
-            <li><h3>Pick a video</h3><p>Auralis lives in the menu bar. Choose <b>Open Auralis Studio</b>, add a video, and choose <b>Set as wallpaper</b>.</p></li>
+            <li><h3>Pick a video</h3><p>Auralis lives in the menu bar. Choose <b>Open Auralis Studio…</b> (<kbd>⌘,</kbd>), pick a video, and click <b>Set as wallpaper</b>.</p></li>
           </ol>
-          <p class="note">Auralis 1.0 is out. Found something odd? <a href="https://github.com/somyacodes07/Auralis/issues/new">Open an issue</a> with your system version and what you saw.</p>
+          <p class="note">Found something odd? <a href="https://github.com/somyacodes07/Auralis/issues/new">Open an issue</a> with your OS version and what you saw.</p>
         </div>
       </div>
     </div>
@@ -576,8 +854,10 @@ footer nav { display: flex; gap: 20px; }
 
   <section id="files">
     <div class="wrap">
-      <h2 id="files-title">Every file in the newest build</h2>
-      <p class="intro">Each download has a SHA-256 checksum next to it. <a href="https://github.com/somyacodes07/Auralis/releases">Older builds</a> stay on GitHub.</p>
+      <div class="sec-head">
+        <h2 id="files-title">Every file in the newest build</h2>
+        <p class="intro">Every download includes a SHA-256 checksum file. <a href="https://github.com/somyacodes07/Auralis/releases">Older builds</a> remain on GitHub.</p>
+      </div>
       <div class="files-wrap">
         <table class="files">
           <thead><tr><th scope="col">File</th><th scope="col">For</th><th scope="col">Size</th><th scope="col">Checksum</th></tr></thead>
@@ -591,10 +871,10 @@ footer nav { display: flex; gap: 20px; }
     <div class="wrap">
       <svg class="big" viewBox="8 8 48 48" aria-hidden="true"><path d="M13 51 32 13 51 51"/><path id="closing-wave" d="M19 39 45 39"/></svg>
       <h2>Give your desktop a pulse</h2>
-      <p class="intro">Free, open source under MIT or Apache 2.0, and made for Windows and macOS.</p>
+      <p class="intro">Free, open source under MIT or Apache 2.0, and built natively for Windows and macOS.</p>
       <div class="get">
         <a class="btn" id="closing-btn" href="https://github.com/somyacodes07/Auralis/releases">Download Auralis</a>
-        <a class="btn ghost" href="https://github.com/somyacodes07/Auralis">View the source</a>
+        <a class="btn ghost" href="https://github.com/somyacodes07/Auralis">View source</a>
       </div>
     </div>
   </section>
@@ -620,6 +900,18 @@ footer nav { display: flex; gap: 20px; }
     macos: '<path d="M15.5 3.5c.1 1.2-.4 2.4-1.1 3.2-.8.9-1.9 1.4-3 1.3-.1-1.1.4-2.3 1.1-3.1.8-.8 2-1.4 3-1.4zM19 17c-.5 1.2-.8 1.7-1.5 2.7-1 1.4-2.3 3.1-4 3.1-1.5 0-1.9-1-3.9-1s-2.5 1-4 1C4 22.8 2.7 21.3 1.7 19.8-1 15.8-1.3 11 .4 8.4c1.2-1.8 3-2.9 4.8-2.9 1.8 0 2.9 1 4.4 1 1.4 0 2.3-1 4.4-1 1.6 0 3.2.9 4.4 2.3-3.9 2.1-3.2 7.6.6 9.2z" transform="translate(2.5 0) scale(.86)" fill="currentColor" stroke="none"/>'
   };
   var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  /* ---------- Theme toggle ---------- */
+  var root = document.documentElement;
+  var themeBtn = document.getElementById("theme-toggle");
+  var lightQuery = window.matchMedia("(prefers-color-scheme: light)");
+  function currentTheme() {
+    return root.getAttribute("data-theme") || (lightQuery.matches ? "light" : "dark");
+  }
+  themeBtn.addEventListener("click", function () {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+  });
 
   function detectOS() {
     var ua = navigator.userAgent || "";
@@ -776,7 +1068,6 @@ footer nav { display: flex; gap: 20px; }
   var menuEl = document.getElementById("menu");
   var trayBtn = document.getElementById("tray");
 
-  // Each "video" is a field of waves drawn from the mark's crossbar, y = sin(2πt)·sin(πt).
   var VIDEOS = [
     { name: "Tide", lines: 34, amp: 0.10, freq: 1.4, speed: 0.22, drift: 0.9 },
     { name: "Signal", lines: 22, amp: 0.16, freq: 3.2, speed: 0.45, drift: 0.4 },
@@ -795,8 +1086,8 @@ footer nav { display: flex; gap: 20px; }
   function draw() {
     var w = canvas.width, h = canvas.height, v = VIDEOS[demo.video];
     var g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#151517");
-    g.addColorStop(1, "#060607");
+    g.addColorStop(0, "#151518");
+    g.addColorStop(1, "#060608");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
     var s = elapsed * v.speed;
@@ -806,7 +1097,7 @@ footer nav { display: flex; gap: 20px; }
       var p = i / (v.lines - 1);
       var base = h * (0.12 + p * 0.8);
       var a = h * v.amp * (0.4 + 0.6 * Math.sin(Math.PI * p));
-      ctx.strokeStyle = "rgba(242,242,243," + (0.08 + 0.42 * Math.pow(Math.sin(Math.PI * p), 2)).toFixed(3) + ")";
+      ctx.strokeStyle = "rgba(242,242,244," + (0.08 + 0.42 * Math.pow(Math.sin(Math.PI * p), 2)).toFixed(3) + ")";
       ctx.beginPath();
       for (var x = 0; x <= 60; x++) {
         var u = x / 60;
@@ -835,7 +1126,6 @@ footer nav { display: flex; gap: 20px; }
       draw();
     }
   }
-  // Like Auralis itself, the demo stops drawing when nobody can see it.
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; loop(); }).observe(screen);
   }
@@ -845,28 +1135,40 @@ footer nav { display: flex; gap: 20px; }
 
   function say(text) { statusEl.textContent = text; }
 
-  var MENUS = {
-    windows: [
-      ["open", "Open Auralis Studio"], "-",
-      ["pause", "Pause / Resume Wallpaper"], ["next", "Next Recent Wallpaper"], ["mute", "Mute / Unmute Audio"], ["stop", "Stop Wallpaper"], "-",
-      ["update", "Check for Updates"], ["auto", "Update Automatically", "autoUpdate"], "-",
-      ["quit", "Quit Auralis & Restore Desktop"]
-    ],
-    macos: [
-      ["open", "Open Auralis Studio…", null, "⌘,"], "-",
-      ["choose", "Set Primary Wallpaper…"], ["next", "Next Recent Wallpaper"], "-",
-      ["pause", "Pause / Resume"], ["mute", "Mute / Unmute"], ["stop", "Stop Wallpaper"], "-",
-      ["login", "Launch at Login", "login"], "-",
-      ["update", "Check for Updates…"], ["auto", "Update Automatically", "autoUpdate"], "-",
-      ["quit", "Quit Auralis"]
-    ]
-  };
   function buildMenu() {
     menuEl.textContent = "";
-    MENUS[desk.dataset.os].forEach(function (item) {
+    var active = !demo.stopped;
+    var pauseLabel = active && !demo.playing ? "Resume Wallpaper" : "Pause Wallpaper";
+    var muteLabel = active && !demo.muted ? "Mute Audio" : "Unmute Audio";
+    var items = desk.dataset.os === "windows"
+      ? [
+          ["open", "Open Auralis Studio"], "-",
+          ["pause", pauseLabel, null, null, !active],
+          ["next", "Next Recent Wallpaper"],
+          ["mute", muteLabel, null, null, !active],
+          ["stop", "Stop Wallpaper", null, null, !active], "-",
+          ["update", "Check for Updates"],
+          ["auto", "Update Automatically", "autoUpdate"], "-",
+          ["quit", "Quit Auralis & Restore Desktop"]
+        ]
+      : [
+          ["open", "Open Auralis Studio…", null, "⌘,"], "-",
+          ["choose", "Set Primary Wallpaper…"],
+          ["next", "Next Recent Wallpaper"], "-",
+          ["pause", pauseLabel, null, null, !active],
+          ["mute", muteLabel, null, null, !active],
+          ["stop", "Stop Wallpaper", null, null, !active], "-",
+          ["login", "Launch at Login", "login"], "-",
+          ["update", "Check for Updates…"],
+          ["auto", "Update Automatically", "autoUpdate"], "-",
+          ["quit", "Quit Auralis"]
+        ];
+    items.forEach(function (item) {
       if (item === "-") { menuEl.append(el("li", { role: "separator" })); return; }
       var li = el("li", { role: "none" });
-      var b = el("button", { type: "button", role: item[2] ? "menuitemcheckbox" : "menuitem", "data-act": item[0] });
+      var attrs = { type: "button", role: item[2] ? "menuitemcheckbox" : "menuitem", "data-act": item[0] };
+      if (item[4]) attrs.disabled = "disabled";
+      var b = el("button", attrs);
       var check = el("span", { class: "check", "aria-hidden": "true" }, item[2] && demo[item[2]] ? "✓" : "");
       if (item[2]) b.setAttribute("aria-checked", demo[item[2]] ? "true" : "false");
       b.append(check, document.createTextNode(item[1]));
@@ -884,40 +1186,44 @@ footer nav { display: flex; gap: 20px; }
     pause: function () {
       if (demo.stopped) { say("Nothing is playing. Choose Next Recent Wallpaper to start one."); return; }
       demo.playing = !demo.playing;
-      say(demo.playing ? "Playing “" + VIDEOS[demo.video].name + "”." : "Paused. In the app this also happens on its own for full screen, battery and sleep.");
+      buildMenu();
+      say(demo.playing ? "Playing “" + VIDEOS[demo.video].name + "”." : "Paused. In the app this also happens automatically for full screen, battery, and sleep.");
     },
     next: function () {
       demo.video = (demo.video + 1) % VIDEOS.length;
       startPlaying();
+      buildMenu();
       say("Playing “" + VIDEOS[demo.video].name + "”, the next of your recent videos.");
     },
     choose: function () { ACTIONS.next(); },
     stop: function () {
       demo.stopped = true;
       screen.classList.add("stopped");
+      buildMenu();
       say("Stopped. Your normal desktop picture is back.");
     },
     mute: function () {
       demo.muted = !demo.muted;
+      buildMenu();
       say(demo.muted ? "Muted. Wallpapers start muted." : "Sound on. (This page stays silent.)");
     },
     open: function () { say("In the app, this opens Auralis Studio to pick videos for each display."); },
-    update: function () { say("In the app, this checks GitHub, verifies the download and installs it."); },
+    update: function () { say("In the app, this checks GitHub, verifies the download, and installs it."); },
     auto: function () { demo.autoUpdate = !demo.autoUpdate; buildMenu(); say(demo.autoUpdate ? "Automatic updates on." : "Automatic updates off. You can still check by hand."); },
     login: function () { demo.login = !demo.login; buildMenu(); say(demo.login ? "Auralis will start when you log in." : "Auralis won’t start at login."); },
-    quit: function () { demo.stopped = true; screen.classList.add("stopped"); say("Quit. Auralis restores your desktop on the way out. Choose Next Recent Wallpaper to bring it back."); }
+    quit: function () { demo.stopped = true; screen.classList.add("stopped"); buildMenu(); say("Quit. Auralis restores your desktop on exit. Choose Next Recent Wallpaper to bring it back."); }
   };
   menuEl.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-act]");
-    if (!b) return;
+    if (!b || b.disabled) return;
     var act = b.getAttribute("data-act");
     ACTIONS[act]();
     loop();
     var again = menuEl.querySelector('[data-act="' + act + '"]');
-    if (again && document.activeElement !== again && e.detail === 0) again.focus();
+    if (again && !again.disabled && document.activeElement !== again && e.detail === 0) again.focus();
   });
   menuEl.addEventListener("keydown", function (e) {
-    var items = [].slice.call(menuEl.querySelectorAll("button"));
+    var items = [].slice.call(menuEl.querySelectorAll("button:not(:disabled)"));
     var i = items.indexOf(document.activeElement);
     var d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (!d || i < 0) return;
@@ -928,7 +1234,7 @@ footer nav { display: flex; gap: 20px; }
     var open = menuEl.hidden;
     menuEl.hidden = !open;
     trayBtn.setAttribute("aria-expanded", open);
-    if (open) { var first = menuEl.querySelector("button"); if (first) first.focus(); }
+    if (open) { var first = menuEl.querySelector("button:not(:disabled)"); if (first) first.focus(); }
   });
   var segs = [].slice.call(document.querySelectorAll(".seg button"));
   function setOS(name) {
